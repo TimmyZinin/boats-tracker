@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f6efe1">
+<title>Filo — Tekne Takip</title>
+<style>
+  :root {
+    --bg: #f6efe1;
+    --bg-2: #efe6d2;
+    --bg-3: #ebe1c8;
+    --ink: #1a2b3a;
+    --ink-soft: #4a5a6a;
+    --ink-mute: #7a8997;
+    --line: #ddd1b3;
+    --line-2: #ece1c4;
+    --sea: #1f7a8c;
+    --sea-deep: #155160;
+    --sea-soft: #cfe6ea;
+    --coral: #e35d4a;
+    --gold: #d4a44b;
+    --green: #4a8c5a;
+    --green-soft: #d8ebcd;
+    --green-tile: #b9dca6;
+    --red: #c14a3a;
+    --red-soft: #f4d4cd;
+    --red-tile: #ecaaa0;
+    --amber: #c98817;
+    --amber-soft: #f7e2b3;
+    --amber-tile: #ecc97a;
+    --white: #fffaf0;
+    --shadow: 0 1px 0 rgba(26,43,58,.04), 0 8px 24px -8px rgba(26,43,58,.12);
+    --shadow-2: 0 1px 0 rgba(26,43,58,.04), 0 2px 6px -2px rgba(26,43,58,.10);
+    --radius: 14px;
+    --radius-sm: 10px;
+    --radius-xs: 6px;
+    --tap: 44px;
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    background-image:
+      radial-gradient(1200px 600px at 80% -10%, rgba(31,122,140,.08), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(212,164,75,.10), transparent 60%);
+    min-height: 100vh;
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+    font-size: 15px;
+  }
+
+  .app {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: calc(8px + var(--safe-top)) 0 calc(96px + var(--safe-bot));
+  }
+  .pad { padding-left: 16px; padding-right: 16px; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px 10px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand-mark {
+    font-family: "Times New Roman", Georgia, serif;
+    font-style: italic; font-weight: 600;
+    font-size: 26px; letter-spacing: -0.02em;
+  }
+  .brand-loc {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.16em;
+    color: var(--sea);
+  }
+  .top-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 40px; height: 40px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--ink);
+    cursor: pointer;
+    transition: transform .12s ease, background .12s ease;
+  }
+  .icon-btn:active { transform: scale(.94); background: var(--bg-2); }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  .seg {
+    display: inline-flex;
+    background: var(--bg-2);
+    border-radius: 999px;
+    padding: 3px;
+    border: 1px solid var(--line);
+  }
+  .seg button {
+    border: none; background: transparent;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13px; font-weight: 600;
+    color: var(--ink-soft);
+    cursor: pointer;
+    letter-spacing: 0.01em;
+  }
+  .seg button.is-on {
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: var(--shadow-2);
+  }
+
+  .rail {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--bg);
+    background-image: linear-gradient(to bottom, var(--bg) 0%, var(--bg) 86%, rgba(246,239,225,0) 100%);
+    padding: 6px 0 12px;
+  }
+  .search-wrap {
+    position: relative;
+    margin: 4px 16px 10px;
+  }
+  .search-wrap svg {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    width: 16px; height: 16px; color: var(--ink-mute);
+  }
+  .search-wrap input {
+    width: 100%;
+    height: 42px;
+    padding: 0 36px 0 38px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    font: inherit;
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .search-wrap input:focus { outline: 2px solid var(--sea); outline-offset: -1px; }
+  .search-wrap .clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    width: 28px; height: 28px;
+    border: none; background: var(--bg-2); border-radius: 999px;
+    color: var(--ink-soft); cursor: pointer;
+    display: none;
+  }
+  .search-wrap.has-value .clear { display: inline-flex; align-items: center; justify-content: center; }
+
+  .chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 0 16px 4px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .chip .ct {
+    font-size: 11px;
+    color: var(--ink-mute);
+    background: var(--bg-2);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .chip.is-on {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  .chip.is-on .ct { background: rgba(255,255,255,.18); color: var(--bg-2); }
+  .chip .swatch {
+    width: 8px; height: 8px; border-radius: 999px;
+  }
+  .chips-row + .chips-row { margin-top: 6px; }
+
+  .date-strip {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 50px;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 0 16px 4px;
+    scrollbar-width: none;
+  }
+  .date-strip::-webkit-scrollbar { display: none; }
+  .date-cell {
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    border: 1px solid var(--line);
+    text-align: center;
+    padding: 7px 0 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .date-cell.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .date-cell .dow { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; opacity: .7; }
+  .date-cell .day { font-size: 17px; font-weight: 600; line-height: 1.1; margin-top: 2px; }
+  .date-cell .mon { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; opacity: .6; }
+
+  .stats {
+    display: flex;
+    gap: 8px;
+    padding: 8px 16px 4px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    flex-wrap: wrap;
+  }
+  .stats b { color: var(--ink); font-weight: 600; }
+
+  .list { display: flex; flex-direction: column; gap: 6px; padding: 4px 12px 0; }
+  .row {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 4px 10px;
+    align-items: center;
+    cursor: pointer;
+    transition: background .12s ease;
+  }
+  .row:active { background: var(--bg-2); }
+  .row .name {
+    grid-column: 1 / 2;
+    font-size: 15px; font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+  .row .meta {
+    grid-column: 1 / 2;
+    font-size: 12px;
+    color: var(--ink-mute);
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .row .meta b { color: var(--ink-soft); font-weight: 500; }
+  .row .right {
+    grid-column: 2 / 3;
+    grid-row: 1 / 3;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  }
+  .row .pills {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .row .pills button {
+    border: none; background: transparent;
+    width: 32px; height: 28px;
+    font-size: 11px; font-weight: 700;
+    cursor: pointer;
+    color: var(--ink-mute);
+  }
+  .row .pills button:active { transform: scale(.9); }
+  .row .pills button.s-free.is-on { background: var(--green-soft); color: var(--green); }
+  .row .pills button.s-booked.is-on { background: var(--red-soft); color: var(--red); }
+  .row .pills button.s-maint.is-on { background: var(--amber-soft); color: var(--amber); }
+  .port-tag {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--ink-soft);
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .port-tag .swatch { width: 8px; height: 8px; border-radius: 2px; }
+
+  .group-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 14px 16px 6px;
+    font-family: "Times New Roman", Georgia, serif;
+    font-style: italic;
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .group-head .ct {
+    font-family: -apple-system, system-ui, sans-serif;
+    font-style: normal;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ink-mute);
+  }
+
+  .empty {
+    text-align: center; padding: 60px 20px; color: var(--ink-soft);
+  }
+  .empty .wave { font-size: 42px; }
+  .empty h3 { margin: 8px 0 4px; font-family: "Times New Roman", serif; font-style: italic; font-weight: 500; }
+
+  .load-more {
+    text-align: center; padding: 14px 16px;
+  }
+  .load-more button {
+    height: 38px; padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    font-weight: 600; color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  .fab {
+    position: fixed;
+    bottom: calc(16px + var(--safe-bot));
+    right: 16px;
+    height: 52px; padding: 0 18px;
+    border-radius: 999px;
+    border: none;
+    background: var(--ink); color: var(--bg);
+    font-size: 14px; font-weight: 600;
+    box-shadow: 0 12px 32px -8px rgba(26,43,58,.4);
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+    z-index: 50;
+  }
+  .fab:active { transform: scale(.97); }
+  .fab svg { width: 16px; height: 16px; }
+
+  .detail-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 8px 16px 4px;
+  }
+  .back-btn {
+    width: var(--tap); height: var(--tap);
+    border-radius: 999px; border: 1px solid var(--line);
+    background: var(--white);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .detail-head h2 {
+    margin: 0;
+    font-family: "Times New Roman", serif;
+    font-style: italic; font-weight: 500;
+    font-size: 24px; letter-spacing: -0.01em;
+  }
+  .detail-head .sub {
+    font-size: 12px; color: var(--ink-soft); margin-top: 2px;
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+
+  .calendar {
+    background: var(--white); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 14px;
+    margin: 10px 16px 0;
+    box-shadow: var(--shadow);
+  }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head .month {
+    font-family: "Times New Roman", serif;
+    font-style: italic; font-size: 18px;
+  }
+  .cal-nav { display: inline-flex; gap: 6px; }
+  .cal-nav button {
+    width: 34px; height: 34px;
+    border-radius: 999px; border: 1px solid var(--line);
+    background: var(--bg); cursor: pointer; font-size: 16px;
+  }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-dow {
+    text-align: center;
+    font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--ink-mute);
+    padding: 4px 0;
+  }
+  .cal-day {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid transparent;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .cal-day.muted { opacity: .35; }
+  .cal-day.today { border-color: var(--ink); font-weight: 700; }
+  .cal-day.s-free { background: var(--green-soft); color: var(--green); }
+  .cal-day.s-booked { background: var(--red-soft); color: var(--red); }
+  .cal-day.s-maint { background: var(--amber-soft); color: var(--amber); }
+  .cal-day.is-sel { outline: 2px solid var(--ink); outline-offset: -2px; }
+
+  .legend {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    font-size: 11px; color: var(--ink-mute);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+  .day-action {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin: 12px 16px 0;
+  }
+  .day-action button {
+    height: 42px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: var(--white);
+    font-size: 13px; font-weight: 600;
+    cursor: pointer;
+    color: var(--ink-soft);
+  }
+  .day-action button.s-free.is-on { background: var(--green-soft); color: var(--green); border-color: var(--green); }
+  .day-action button.s-booked.is-on { background: var(--red-soft); color: var(--red); border-color: var(--red); }
+  .day-action button.s-maint.is-on { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+
+  .field { display: block; margin: 12px 16px 0; }
+  .field label {
+    display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--ink-soft); margin-bottom: 6px;
+  }
+  .field input, .field textarea, .field select {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--white);
+    font: inherit; color: inherit;
+    font-size: 16px;
+  }
+  .field textarea { height: auto; min-height: 70px; padding: 10px 12px; resize: vertical; }
+  .field select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%), linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 28px; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row-2 .field { margin-left: 0; margin-right: 0; }
+
+  .btn {
+    display: block;
+    width: calc(100% - 32px);
+    height: 50px;
+    border-radius: var(--radius);
+    border: none;
+    background: var(--ink); color: var(--bg);
+    font-size: 14px; font-weight: 600;
+    cursor: pointer;
+    margin: 14px 16px 4px;
+  }
+  .btn:active { transform: scale(.99); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid var(--red-soft);
+  }
+
+  .schedule-wrap {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    margin: 8px 12px 0;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .schedule {
+    display: grid;
+    grid-template-columns: 130px repeat(var(--cols, 14), 36px);
+    overflow: auto;
+    max-height: calc(100vh - 280px);
+    -webkit-overflow-scrolling: touch;
+  }
+  .sch-corner {
+    position: sticky; left: 0; top: 0; z-index: 4;
+    background: var(--bg-2);
+    padding: 8px 10px;
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .sch-dh {
+    position: sticky; top: 0; z-index: 3;
+    background: var(--bg-2);
+    padding: 6px 0 5px;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+    font-size: 11px;
+    color: var(--ink-soft);
+    line-height: 1.15;
+  }
+  .sch-dh.weekend { background: var(--bg-3); color: var(--ink); }
+  .sch-dh.today { background: var(--ink); color: var(--bg); }
+  .sch-dh .d { font-weight: 700; font-size: 13px; color: inherit; }
+  .sch-dh .m { font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; opacity: .8; }
+
+  .sch-name {
+    position: sticky; left: 0; z-index: 2;
+    background: var(--white);
+    padding: 8px 10px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line-2);
+    font-size: 13px;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+  .sch-name:active { background: var(--bg-2); }
+  .sch-name b { display: block; font-weight: 600; color: var(--ink); }
+  .sch-name span { font-size: 10px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .sch-cell {
+    border-right: 1px solid var(--line-2);
+    border-bottom: 1px solid var(--line-2);
+    background: var(--green-tile);
+    cursor: pointer;
+    transition: filter .08s ease;
+  }
+  .sch-cell.weekend { box-shadow: inset 0 0 0 1px rgba(26,43,58,.04); }
+  .sch-cell:active { filter: brightness(.92); }
+  .sch-cell.s-free   { background: var(--green-tile); }
+  .sch-cell.s-booked { background: var(--red-tile); }
+  .sch-cell.s-maint  { background: var(--amber-tile); }
+  .sch-cell.today    { box-shadow: inset 0 0 0 2px var(--ink); }
+
+  .schedule-controls {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px 4px;
+    font-size: 12px; color: var(--ink-soft);
+    flex-wrap: wrap; gap: 8px;
+  }
+  .schedule-controls .nav { display: inline-flex; gap: 6px; }
+  .schedule-controls .nav button {
+    height: 32px; padding: 0 12px;
+    border-radius: 999px; border: 1px solid var(--line);
+    background: var(--white); cursor: pointer; font-size: 12px; font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .scrim {
+    position: fixed; inset: 0;
+    background: rgba(26,43,58,.32);
+    backdrop-filter: blur(2px);
+    z-index: 90;
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .scrim.is-open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--bg);
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    padding: 8px 0 calc(20px + var(--safe-bot));
+    z-index: 100;
+    transform: translateY(100%);
+    transition: transform .26s cubic-bezier(.2,.8,.2,1);
+    max-height: 92vh;
+    overflow-y: auto;
+    box-shadow: 0 -10px 40px -10px rgba(26,43,58,.2);
+  }
+  .sheet.is-open { transform: translateY(0); }
+  .sheet-handle {
+    width: 40px; height: 4px; border-radius: 999px;
+    background: var(--line);
+    margin: 6px auto 12px;
+  }
+  .sheet h2 {
+    font-family: "Times New Roman", serif;
+    font-style: italic; font-weight: 500;
+    font-size: 22px; margin: 0 16px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .sheet h2 button { background: none; border: none; font-size: 14px; color: var(--sea); cursor: pointer; padding: 6px; }
+
+  .hint {
+    font-size: 11px; color: var(--ink-mute);
+    text-align: center;
+    padding: 14px 16px 6px;
+  }
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+
+<script>
+/* =============================================================================
+   Filo — Tekne Takip
+   Tek dosyalı uygulama, localStorage ile veri saklar.
+   ========================================================================== */
+
+const STORAGE_KEY = 'boats-tracker:v3-tr';
+
+/* ---------- Limanlar ve seed verisi ---------- */
+const PORTS_SEED = [
+  { id: 'kas',     name: 'Kaş',      region: 'Antalya', color: '#1f7a8c' },
+  { id: 'kalkan',  name: 'Kalkan',   region: 'Antalya', color: '#d4a44b' },
+  { id: 'fethiye', name: 'Fethiye',  region: 'Muğla',   color: '#4a8c5a' },
+  { id: 'gocek',   name: 'Göcek',    region: 'Muğla',   color: '#8e6db6' },
+  { id: 'ucagiz',  name: 'Üçağız',   region: 'Antalya', color: '#c14a3a' },
+  { id: 'demre',   name: 'Demre',    region: 'Antalya', color: '#cf6a3a' },
+];
+
+const BOAT_NAMES = [
+  'Memede','Mavi Yolculuk','Karya','Lykia Star','Defne','Aegean Pearl','Anadolu',
+  'Ceren','Deniz Kızı','Efsane','Ferhat','Güneş','Hayal','İnci','Yasemin',
+  'Kelebek','Lale','Marmara','Nazlı','Oğuz','Poyraz','Rüzgar','Selin','Tunç',
+  'Umut','Vela','Yıldız','Zümrüt','Akdeniz','Bahar','Cesur','Dilara','Ege',
+  'Fırtına','Gülay','Halil','Işık','Jüpiter','Kaptan','Levent','Murat','Nehir',
+  'Okyanus','Pınar','Rota','Sahil','Tülay','Uğur','Vatan','Yelken','Zeytin',
+  'Aslan','Boran','Cemre','Deren','Eylül','Filiz','Gözde','Hülya','İrem','Kerem',
+  'Lider','Melek','Nilay','Ozan','Petek','Ravza','Sezen','Tarkan','Volkan',
+  'Yağmur','Zerrin','Aysel','Bora','Çınar','Derya','Emre','Funda','Gamze',
+  'Hakan','İlker','Kaya','Leyla','Mert','Nuray','Onur','Pelin','Roman','Serap',
+  'Toprak','Ulaş','Vesna','Zeki','Aybars','Beste','Cengiz','Doruk',
+  'Esra','Fatih','Göksel','Hande','İdris','Jale','Kamil','Latif','Maya','Niyazi',
+  'Petekli','Reyhan','Saffet','Talha','Ulvi','Vedat','Yelda','Zarife','Bodrum Prensesi'
+];
+
+const TYPES = ['Gulet','Katamaran','Sürat teknesi','Yelkenli','Motor yat','Tur teknesi','Günübirlik'];
+
+function uid(prefix='b') {
+  return prefix + '_' + Math.random().toString(36).slice(2, 9);
+}
+
+function generateSeed() {
+  const ports = PORTS_SEED.map(p => ({ ...p }));
+  const boats = [];
+  const weights = { kas: 28, kalkan: 22, fethiye: 28, gocek: 18, ucagiz: 12, demre: 10 };
+  const today = new Date();
+  let nameIdx = 0;
+  const seenNames = new Set();
+
+  for (const port of ports) {
+    const n = weights[port.id] || 15;
+    for (let i = 0; i < n; i++) {
+      let name;
+      for (let attempt = 0; attempt < 30; attempt++) {
+        name = BOAT_NAMES[nameIdx % BOAT_NAMES.length];
+        nameIdx++;
+        if (!seenNames.has(name)) break;
+        name = name + ' ' + ['II','III','IV','V'][attempt % 4];
+        if (!seenNames.has(name)) break;
+      }
+      seenNames.add(name);
+      const type = TYPES[Math.floor(Math.random() * TYPES.length)];
+      const capacity = type === 'Sürat teknesi' ? 6 + Math.floor(Math.random()*6)
+                     : type === 'Günübirlik' ? 8 + Math.floor(Math.random()*8)
+                     : type === 'Katamaran' ? 10 + Math.floor(Math.random()*10)
+                     : type === 'Gulet' ? 12 + Math.floor(Math.random()*16)
+                     : 8 + Math.floor(Math.random()*14);
+
+      const bookings = {};
+      if (Math.random() < 0.55) {
+        const numBookings = 1 + Math.floor(Math.random() * 4);
+        for (let b = 0; b < numBookings; b++) {
+          const offset = Math.floor(Math.random() * 14);
+          const len = 1 + Math.floor(Math.random() * 3);
+          const status = Math.random() < 0.85 ? 'booked' : 'maintenance';
+          for (let d = 0; d < len; d++) {
+            const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset + d);
+            bookings[ymd(day)] = { status, note: '' };
+          }
+        }
+      }
+
+      boats.push({
+        id: uid(),
+        name,
+        port_id: port.id,
+        type,
+        capacity,
+        notes: '',
+        bookings
+      });
+    }
+  }
+
+  const memede = boats.find(b => b.name === 'Memede');
+  if (memede) memede.port_id = 'kas';
+
+  return { ports, boats };
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.ports && parsed.boats) return parsed;
+    }
+  } catch (e) { console.warn(e); }
+  return generateSeed();
+}
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); }
+
+/* ---------- Tarih yardımcıları ---------- */
+function ymd(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function fromYmd(s) { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+function monthStart(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate()+n); return x; }
+function addMonths(d, n) { return new Date(d.getFullYear(), d.getMonth()+n, 1); }
+
+const DOW_SHORT_MON = ['Pt','Sa','Ça','Pe','Cu','Ct','Pz']; // Mon-first for calendar grid
+const DOW_FULL = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const DOW_3 = ['Paz','Pzt','Sal','Çar','Per','Cum','Cmt']; // Sun-first, getDay() index
+const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+const MON_SHORT = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+const isWeekend = d => { const w = d.getDay(); return w === 0 || w === 6; };
+
+/* ---------- Durum yardımcıları ---------- */
+function getStatus(boat, date) {
+  const b = boat.bookings[date];
+  return b ? b.status : 'free';
+}
+function setStatus(boatId, date, status, note) {
+  const boat = state.data.boats.find(b => b.id === boatId);
+  if (!boat) return;
+  if (status === 'free' && !note) {
+    delete boat.bookings[date];
+  } else {
+    boat.bookings[date] = { status, note: note || '' };
+  }
+  save();
+}
+function statusLabel(s) {
+  return s === 'free' ? 'Müsait' : s === 'booked' ? 'Dolu' : 'Bakım';
+}
+function statusClass(s) { return 's-' + (s === 'maintenance' ? 'maint' : s); }
+
+/* ---------- Uygulama durumu ---------- */
+const state = {
+  view: 'list',
+  selectedDate: ymd(new Date()),
+  selectedBoatId: null,
+  calendarMonth: monthStart(new Date()),
+  query: '',
+  activePorts: new Set(),
+  statusFilter: 'all',
+  visibleCount: 50,
+  scheduleStart: ymd(new Date()),
+  scheduleDays: 14,
+  data: load(),
+};
+
+const app = document.getElementById('app');
+function render() {
+  if (state.view === 'detail') return renderDetail();
+  if (state.view === 'schedule') return renderSchedule();
+  return renderList();
+}
+
+/* ============================== LİSTE GÖRÜNÜMÜ ========================= */
+function renderList() {
+  const ports = state.data.ports;
+  const boats = state.data.boats;
+  const sel = state.selectedDate;
+
+  const q = state.query.trim().toLowerCase();
+  const filtered = boats.filter(b => {
+    if (state.activePorts.size && !state.activePorts.has(b.port_id)) return false;
+    if (state.statusFilter !== 'all' && getStatus(b, sel) !== state.statusFilter) return false;
+    if (q) {
+      const portName = (ports.find(p => p.id === b.port_id) || {}).name || '';
+      const hay = (b.name + ' ' + portName + ' ' + b.type).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const counts = { all: boats.length, free: 0, booked: 0, maintenance: 0 };
+  const portCounts = {};
+  for (const b of boats) {
+    const s = getStatus(b, sel);
+    counts[s]++;
+    portCounts[b.port_id] = (portCounts[b.port_id] || 0) + 1;
+  }
+
+  const strip = [];
+  for (let i = 0; i < 14; i++) strip.push(addDays(new Date(), i));
+
+  const byPort = {};
+  for (const b of filtered) {
+    if (!byPort[b.port_id]) byPort[b.port_id] = [];
+    byPort[b.port_id].push(b);
+  }
+  Object.values(byPort).forEach(arr => arr.sort((a,b) => a.name.localeCompare(b.name, 'tr')));
+
+  let shown = 0;
+  const portsHtml = [];
+  const portOrder = ports.filter(p => byPort[p.id]).map(p => p);
+  for (const p of portOrder) {
+    const items = byPort[p.id];
+    if (shown >= state.visibleCount) break;
+    const slice = items.slice(0, Math.max(0, state.visibleCount - shown));
+    shown += slice.length;
+    portsHtml.push(`
+      <div class="group-head">
+        <span><span class="swatch" style="background:${p.color};display:inline-block;width:8px;height:8px;border-radius:2px;vertical-align:middle;margin-right:6px;"></span>${escapeHtml(p.name)}</span>
+        <span class="ct">${items.length} tekne · ${p.region}</span>
+      </div>
+      <div class="list">
+        ${slice.map(b => boatRow(b, sel, p)).join('')}
+      </div>
+    `);
+  }
+
+  const totalShown = shown;
+  const remaining = filtered.length - totalShown;
+
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-mark">Filo</span>
+        <span class="brand-loc">${state.data.ports.length} liman · ${boats.length} tekne</span>
+      </div>
+      <div class="top-actions">
+        <div class="seg">
+          <button class="is-on" data-view="list">Liste</button>
+          <button data-view="schedule">Takvim</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rail">
+      <div class="search-wrap ${q ? 'has-value' : ''}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" placeholder="${boats.length} tekneyi isim, liman veya türe göre ara…" value="${escapeAttr(state.query)}">
+        <button class="clear" id="q-clear" aria-label="Temizle">✕</button>
+      </div>
+
+      <div class="chips chips-row">
+        <button class="chip ${state.activePorts.size === 0 ? 'is-on' : ''}" data-port="">Tümü <span class="ct">${counts.all}</span></button>
+        ${ports.map(p => `
+          <button class="chip ${state.activePorts.has(p.id) ? 'is-on' : ''}" data-port="${p.id}">
+            <span class="swatch" style="background:${p.color}"></span>${escapeHtml(p.name)}
+            <span class="ct">${portCounts[p.id] || 0}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="chips chips-row">
+        <button class="chip ${state.statusFilter === 'all' ? 'is-on' : ''}" data-status="all">Tüm durumlar</button>
+        <button class="chip ${state.statusFilter === 'free' ? 'is-on' : ''}" data-status="free"><span class="swatch" style="background:var(--green)"></span>Müsait <span class="ct">${counts.free}</span></button>
+        <button class="chip ${state.statusFilter === 'booked' ? 'is-on' : ''}" data-status="booked"><span class="swatch" style="background:var(--red)"></span>Dolu <span class="ct">${counts.booked}</span></button>
+        <button class="chip ${state.statusFilter === 'maintenance' ? 'is-on' : ''}" data-status="maintenance"><span class="swatch" style="background:var(--amber)"></span>Bakım <span class="ct">${counts.maintenance}</span></button>
+      </div>
+
+      <div class="date-strip" id="date-strip">
+        ${strip.map(d => {
+          const k = ymd(d);
+          const isActive = k === sel;
+          return `
+            <div class="date-cell ${isActive ? 'active' : ''}" data-date="${k}">
+              <div class="dow">${DOW_3[d.getDay()]}</div>
+              <div class="day">${d.getDate()}</div>
+              <div class="mon">${MON_SHORT[d.getMonth()]}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="stats pad">
+      <span><b>${filtered.length}</b> sonuç</span>
+      <span>· <b style="color:var(--green)">${counts.free}</b> müsait</span>
+      <span>· <b style="color:var(--red)">${counts.booked}</b> dolu</span>
+      <span>· <b style="color:var(--amber)">${counts.maintenance}</b> bakım</span>
+    </div>
+
+    ${filtered.length === 0 ? `
+      <div class="empty">
+        <div class="wave">⛵︎</div>
+        <h3>Sonuç bulunamadı</h3>
+        <div>Farklı bir liman, durum veya arama deneyin</div>
+      </div>
+    ` : portsHtml.join('')}
+
+    ${remaining > 0 ? `
+      <div class="load-more">
+        <button id="load-more">${Math.min(50, remaining)} tane daha göster · ${remaining} kaldı</button>
+      </div>
+    ` : ''}
+
+    <button class="fab" id="add-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Tekne ekle
+    </button>
+  `;
+
+  bindList();
+}
+
+function boatRow(b, sel, port) {
+  const status = getStatus(b, sel);
+  const note = b.bookings[sel]?.note;
+  return `
+    <div class="row" data-id="${b.id}">
+      <div class="name">${escapeHtml(b.name)}</div>
+      <div class="meta">
+        <span class="port-tag"><span class="swatch" style="background:${port.color}"></span>${escapeHtml(port.name)}</span>
+        <span><b>${escapeHtml(b.type)}</b></span>
+        <span>${b.capacity} kişi</span>
+        ${note ? `<span style="color:var(--ink-soft)">📝 ${escapeHtml(note).slice(0,28)}</span>` : ''}
+      </div>
+      <div class="right">
+        <div class="pills">
+          <button class="s-free ${status === 'free' ? 'is-on' : ''}" data-status="free" aria-label="Müsait">M</button>
+          <button class="s-booked ${status === 'booked' ? 'is-on' : ''}" data-status="booked" aria-label="Dolu">D</button>
+          <button class="s-maint ${status === 'maintenance' ? 'is-on' : ''}" data-status="maintenance" aria-label="Bakım">B</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function bindList() {
+  document.querySelectorAll('.seg button').forEach(b => {
+    b.addEventListener('click', () => {
+      state.view = b.dataset.view;
+      state.scheduleStart = state.selectedDate;
+      render();
+    });
+  });
+
+  const qInput = document.getElementById('q');
+  qInput.addEventListener('input', e => {
+    state.query = e.target.value;
+    state.visibleCount = 50;
+    render();
+    requestAnimationFrame(() => {
+      const el = document.getElementById('q');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+  });
+  document.getElementById('q-clear')?.addEventListener('click', () => {
+    state.query = '';
+    render();
+  });
+
+  document.querySelectorAll('.chip[data-port]').forEach(c => {
+    c.addEventListener('click', () => {
+      const id = c.dataset.port;
+      if (id === '') {
+        state.activePorts.clear();
+      } else {
+        if (state.activePorts.has(id)) state.activePorts.delete(id);
+        else state.activePorts.add(id);
+      }
+      state.visibleCount = 50;
+      render();
+    });
+  });
+
+  document.querySelectorAll('.chip[data-status]').forEach(c => {
+    c.addEventListener('click', () => {
+      state.statusFilter = c.dataset.status;
+      state.visibleCount = 50;
+      render();
+    });
+  });
+
+  document.getElementById('date-strip').addEventListener('click', e => {
+    const cell = e.target.closest('.date-cell');
+    if (!cell) return;
+    state.selectedDate = cell.dataset.date;
+    render();
+  });
+
+  document.querySelectorAll('.row').forEach(el => {
+    const id = el.dataset.id;
+    el.addEventListener('click', e => {
+      if (e.target.closest('.pills')) return;
+      state.selectedBoatId = id;
+      state.view = 'detail';
+      state.calendarMonth = monthStart(fromYmd(state.selectedDate));
+      render();
+    });
+  });
+
+  document.querySelectorAll('.row .pills button').forEach(p => {
+    p.addEventListener('click', e => {
+      e.stopPropagation();
+      const status = p.dataset.status;
+      const id = p.closest('.row').dataset.id;
+      const cur = getStatus(state.data.boats.find(b => b.id === id), state.selectedDate);
+      const next = cur === status ? 'free' : status;
+      setStatus(id, state.selectedDate, next);
+      render();
+    });
+  });
+
+  document.getElementById('load-more')?.addEventListener('click', () => {
+    state.visibleCount += 50;
+    render();
+  });
+
+  document.getElementById('add-btn').addEventListener('click', openAddBoat);
+}
+
+/* ============================== TAKVİM GÖRÜNÜMÜ ======================== */
+function renderSchedule() {
+  const ports = state.data.ports;
+  const boats = state.data.boats;
+  const start = fromYmd(state.scheduleStart);
+  const days = [];
+  for (let i = 0; i < state.scheduleDays; i++) days.push(addDays(start, i));
+  const today = ymd(new Date());
+
+  const q = state.query.trim().toLowerCase();
+  const filtered = boats.filter(b => {
+    if (state.activePorts.size && !state.activePorts.has(b.port_id)) return false;
+    if (q) {
+      const portName = (ports.find(p => p.id === b.port_id) || {}).name || '';
+      const hay = (b.name + ' ' + portName + ' ' + b.type).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  filtered.sort((a, b) => {
+    const pa = a.port_id, pb = b.port_id;
+    if (pa !== pb) return ports.findIndex(p => p.id === pa) - ports.findIndex(p => p.id === pb);
+    return a.name.localeCompare(b.name, 'tr');
+  });
+
+  const cap = 80;
+  const rows = filtered.slice(0, cap);
+  const more = filtered.length - rows.length;
+
+  const portCounts = {};
+  for (const b of boats) portCounts[b.port_id] = (portCounts[b.port_id] || 0) + 1;
+
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-mark">Takvim</span>
+        <span class="brand-loc">${rows.length} / ${boats.length} tekne</span>
+      </div>
+      <div class="top-actions">
+        <div class="seg">
+          <button data-view="list">Liste</button>
+          <button class="is-on" data-view="schedule">Takvim</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rail">
+      <div class="search-wrap ${q ? 'has-value' : ''}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" placeholder="Ara…" value="${escapeAttr(state.query)}">
+        <button class="clear" id="q-clear" aria-label="Temizle">✕</button>
+      </div>
+
+      <div class="chips chips-row">
+        <button class="chip ${state.activePorts.size === 0 ? 'is-on' : ''}" data-port="">Tümü <span class="ct">${boats.length}</span></button>
+        ${ports.map(p => `
+          <button class="chip ${state.activePorts.has(p.id) ? 'is-on' : ''}" data-port="${p.id}">
+            <span class="swatch" style="background:${p.color}"></span>${escapeHtml(p.name)}
+            <span class="ct">${portCounts[p.id] || 0}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="schedule-controls pad">
+      <span><b>${formatLongDate(state.scheduleStart)}</b> · ${state.scheduleDays} gün</span>
+      <span class="nav">
+        <button id="sch-prev">‹ Önceki hafta</button>
+        <button id="sch-today">Bugün</button>
+        <button id="sch-next">Sonraki hafta ›</button>
+      </span>
+    </div>
+
+    <div class="schedule-wrap">
+      <div class="schedule" style="--cols:${state.scheduleDays}">
+        <div class="sch-corner">Tekne</div>
+        ${days.map(d => {
+          const k = ymd(d);
+          const cls = (k === today ? 'today' : '') + (isWeekend(d) ? ' weekend' : '');
+          return `<div class="sch-dh ${cls}"><div class="d">${d.getDate()}</div><div class="m">${MON_SHORT[d.getMonth()]}</div></div>`;
+        }).join('')}
+
+        ${rows.map(b => {
+          const port = ports.find(p => p.id === b.port_id);
+          return `
+            <div class="sch-name" data-id="${b.id}">
+              <b>${escapeHtml(b.name)}</b>
+              <span><span class="swatch" style="background:${port?.color || '#999'};display:inline-block;width:6px;height:6px;border-radius:2px;vertical-align:middle;margin-right:4px;"></span>${escapeHtml(port?.name || '')}</span>
+            </div>
+            ${days.map(d => {
+              const k = ymd(d);
+              const s = getStatus(b, k);
+              const cls = statusClass(s) + (k === today ? ' today' : '') + (isWeekend(d) ? ' weekend' : '');
+              const note = b.bookings[k]?.note || '';
+              const tip = `${b.name} · ${formatLongDate(k)} · ${statusLabel(s)}${note ? ' · ' + note : ''}`;
+              return `<div class="sch-cell ${cls}" data-id="${b.id}" data-date="${k}" title="${escapeAttr(tip)}"></div>`;
+            }).join('')}
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    ${more > 0 ? `
+      <div class="hint">${more} satır daha gizli — görmek için filtreyi daraltın.</div>
+    ` : ''}
+
+    <div class="legend pad" style="padding-bottom:0;">
+      <span><span class="swatch" style="background:var(--green-tile)"></span>Müsait</span>
+      <span><span class="swatch" style="background:var(--red-tile)"></span>Dolu</span>
+      <span><span class="swatch" style="background:var(--amber-tile)"></span>Bakım</span>
+      <span style="color:var(--ink-mute)">· değiştirmek için dokunun · detay için sağ tık / uzun basın</span>
+    </div>
+  `;
+
+  bindSchedule();
+}
+
+function bindSchedule() {
+  document.querySelectorAll('.seg button').forEach(b => {
+    b.addEventListener('click', () => {
+      state.view = b.dataset.view;
+      render();
+    });
+  });
+
+  const qInput = document.getElementById('q');
+  qInput.addEventListener('input', e => {
+    state.query = e.target.value;
+    render();
+    requestAnimationFrame(() => {
+      const el = document.getElementById('q');
+      if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    });
+  });
+  document.getElementById('q-clear')?.addEventListener('click', () => { state.query = ''; render(); });
+
+  document.querySelectorAll('.chip[data-port]').forEach(c => {
+    c.addEventListener('click', () => {
+      const id = c.dataset.port;
+      if (id === '') state.activePorts.clear();
+      else {
+        if (state.activePorts.has(id)) state.activePorts.delete(id);
+        else state.activePorts.add(id);
+      }
+      render();
+    });
+  });
+
+  document.getElementById('sch-prev').addEventListener('click', () => {
+    state.scheduleStart = ymd(addDays(fromYmd(state.scheduleStart), -7));
+    render();
+  });
+  document.getElementById('sch-next').addEventListener('click', () => {
+    state.scheduleStart = ymd(addDays(fromYmd(state.scheduleStart), 7));
+    render();
+  });
+  document.getElementById('sch-today').addEventListener('click', () => {
+    state.scheduleStart = ymd(new Date());
+    render();
+  });
+
+  document.querySelectorAll('.sch-cell').forEach(el => {
+    el.addEventListener('click', () => {
+      const id = el.dataset.id;
+      const date = el.dataset.date;
+      const boat = state.data.boats.find(b => b.id === id);
+      if (!boat) return;
+      const cur = getStatus(boat, date);
+      const next = cur === 'free' ? 'booked' : cur === 'booked' ? 'maintenance' : 'free';
+      setStatus(id, date, next);
+      render();
+    });
+    el.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      state.selectedBoatId = el.dataset.id;
+      state.selectedDate = el.dataset.date;
+      state.view = 'detail';
+      state.calendarMonth = monthStart(fromYmd(el.dataset.date));
+      render();
+    });
+  });
+
+  document.querySelectorAll('.sch-name').forEach(el => {
+    el.addEventListener('click', () => {
+      state.selectedBoatId = el.dataset.id;
+      state.view = 'detail';
+      state.calendarMonth = monthStart(fromYmd(state.selectedDate));
+      render();
+    });
+  });
+}
+
+/* ============================== DETAY GÖRÜNÜMÜ ========================= */
+function renderDetail() {
+  const boat = state.data.boats.find(b => b.id === state.selectedBoatId);
+  if (!boat) { state.view = 'list'; render(); return; }
+  const port = state.data.ports.find(p => p.id === boat.port_id);
+
+  const m = state.calendarMonth;
+  const monthLabel = `${MONTHS[m.getMonth()]} ${m.getFullYear()}`;
+  const today = ymd(new Date());
+
+  const firstDow = (m.getDay() + 6) % 7;
+  const daysInMonth = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < firstDow; i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  const sel = state.selectedDate;
+  const status = getStatus(boat, sel);
+  const note = boat.bookings[sel]?.note || '';
+
+  app.innerHTML = `
+    <div class="detail-head">
+      <button class="back-btn" id="back" aria-label="Geri">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <div>
+        <h2>${escapeHtml(boat.name)}</h2>
+        <div class="sub">
+          <span class="port-tag"><span class="swatch" style="background:${port?.color}"></span>${escapeHtml(port?.name || '')}</span>
+          <span>${escapeHtml(boat.type)}</span>
+          <span>${boat.capacity} kişi</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="calendar">
+      <div class="cal-head">
+        <div class="month">${monthLabel}</div>
+        <div class="cal-nav">
+          <button id="prev-m">‹</button>
+          <button id="today-m">·</button>
+          <button id="next-m">›</button>
+        </div>
+      </div>
+      <div class="cal-grid">
+        ${DOW_SHORT_MON.map(d => `<div class="cal-dow">${d}</div>`).join('')}
+        ${cells.map(d => {
+          if (!d) return `<div class="cal-day muted"></div>`;
+          const dateStr = `${m.getFullYear()}-${String(m.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+          const s = getStatus(boat, dateStr);
+          const isToday = dateStr === today;
+          const isSel = dateStr === sel;
+          return `<div class="cal-day ${statusClass(s)} ${isToday ? 'today' : ''} ${isSel ? 'is-sel' : ''}" data-date="${dateStr}">${d}</div>`;
+        }).join('')}
+      </div>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--green-soft)"></span>Müsait</span>
+        <span><span class="swatch" style="background:var(--red-soft)"></span>Dolu</span>
+        <span><span class="swatch" style="background:var(--amber-soft)"></span>Bakım</span>
+      </div>
+    </div>
+
+    <div class="group-head" style="padding-top:16px;">
+      <span>${formatLongDate(sel)}</span>
+      <span class="ct">${statusLabel(status)}</span>
+    </div>
+
+    <div class="day-action">
+      <button class="s-free ${status === 'free' ? 'is-on' : ''}" data-set="free">Müsait</button>
+      <button class="s-booked ${status === 'booked' ? 'is-on' : ''}" data-set="booked">Dolu</button>
+      <button class="s-maint ${status === 'maintenance' ? 'is-on' : ''}" data-set="maintenance">Bakım</button>
+    </div>
+
+    <div class="field">
+      <label>Not (müşteri, saat, rota…)</label>
+      <input type="text" id="day-note" placeholder="örn. Schmidt ailesi · 09:00–17:00 · Kekova" value="${escapeAttr(note)}">
+    </div>
+
+    <button class="btn" id="edit-boat">Tekneyi düzenle</button>
+  `;
+
+  document.getElementById('back').addEventListener('click', () => { state.view = 'list'; render(); });
+  document.getElementById('prev-m').addEventListener('click', () => { state.calendarMonth = addMonths(m, -1); render(); });
+  document.getElementById('next-m').addEventListener('click', () => { state.calendarMonth = addMonths(m, 1); render(); });
+  document.getElementById('today-m').addEventListener('click', () => {
+    state.calendarMonth = monthStart(new Date());
+    state.selectedDate = ymd(new Date());
+    render();
+  });
+
+  document.querySelectorAll('.cal-day[data-date]').forEach(el => {
+    el.addEventListener('click', () => { state.selectedDate = el.dataset.date; render(); });
+  });
+
+  document.querySelectorAll('.day-action button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const newStatus = btn.dataset.set;
+      const cur = getStatus(boat, sel);
+      const next = cur === newStatus ? 'free' : newStatus;
+      const noteVal = document.getElementById('day-note').value.trim();
+      setStatus(boat.id, sel, next, next === 'free' ? '' : noteVal);
+      render();
+    });
+  });
+
+  document.getElementById('day-note').addEventListener('change', e => {
+    const cur = getStatus(boat, sel);
+    if (cur === 'free' && e.target.value.trim()) {
+      setStatus(boat.id, sel, 'booked', e.target.value.trim());
+    } else {
+      setStatus(boat.id, sel, cur, e.target.value.trim());
+    }
+  });
+
+  document.getElementById('edit-boat').addEventListener('click', () => openEditBoat(boat));
+}
+
+/* ============================== ALT SAYFALAR ============================ */
+const scrim = document.getElementById('scrim');
+const sheet = document.getElementById('sheet');
+function openSheet(html) {
+  sheet.innerHTML = `<div class="sheet-handle"></div>${html}`;
+  scrim.classList.add('is-open');
+  sheet.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet() {
+  scrim.classList.remove('is-open');
+  sheet.classList.remove('is-open');
+  document.body.style.overflow = '';
+}
+scrim.addEventListener('click', closeSheet);
+
+function portOptions(selectedId) {
+  return state.data.ports.map(p => `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.name)} · ${escapeHtml(p.region)}</option>`).join('');
+}
+function typeOptions(sel) {
+  return TYPES.map(t => `<option value="${escapeAttr(t)}" ${t === sel ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('');
+}
+
+function openAddBoat() {
+  openSheet(`
+    <h2>Yeni tekne <button id="sheet-cancel">İptal</button></h2>
+    <form id="boat-form">
+      <div class="field">
+        <label>İsim</label>
+        <input name="name" required placeholder="örn. Memede" autofocus>
+      </div>
+      <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label>Liman</label>
+          <select name="port_id" required>${portOptions('kas')}</select>
+        </div>
+        <div>
+          <label>Tür</label>
+          <select name="type">${typeOptions('Gulet')}</select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Kapasite (kişi)</label>
+        <input name="capacity" type="number" min="1" inputmode="numeric" placeholder="12">
+      </div>
+      <div class="field">
+        <label>Notlar</label>
+        <textarea name="notes" placeholder="Günlük kiralık, Kekova rotası…"></textarea>
+      </div>
+      <button class="btn" type="submit">Tekne ekle</button>
+    </form>
+  `);
+  document.getElementById('sheet-cancel').addEventListener('click', closeSheet);
+  document.getElementById('boat-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const name = (fd.get('name') || '').trim();
+    if (!name) return;
+    state.data.boats.push({
+      id: uid(),
+      name,
+      port_id: fd.get('port_id'),
+      type: fd.get('type'),
+      capacity: Number(fd.get('capacity')) || null,
+      notes: (fd.get('notes') || '').trim(),
+      bookings: {}
+    });
+    save();
+    closeSheet();
+    render();
+  });
+}
+
+function openEditBoat(boat) {
+  openSheet(`
+    <h2>Tekneyi düzenle <button id="sheet-cancel">Tamam</button></h2>
+    <form id="boat-form">
+      <div class="field">
+        <label>İsim</label>
+        <input name="name" required value="${escapeAttr(boat.name)}">
+      </div>
+      <div class="field" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div>
+          <label>Liman</label>
+          <select name="port_id">${portOptions(boat.port_id)}</select>
+        </div>
+        <div>
+          <label>Tür</label>
+          <select name="type">${typeOptions(boat.type)}</select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Kapasite (kişi)</label>
+        <input name="capacity" type="number" min="1" inputmode="numeric" value="${boat.capacity || ''}">
+      </div>
+      <div class="field">
+        <label>Notlar</label>
+        <textarea name="notes">${escapeHtml(boat.notes || '')}</textarea>
+      </div>
+      <button class="btn" type="submit">Kaydet</button>
+      <button class="btn btn-ghost" type="button" id="delete-boat">Tekneyi sil</button>
+    </form>
+  `);
+  document.getElementById('sheet-cancel').addEventListener('click', closeSheet);
+  document.getElementById('boat-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    boat.name = (fd.get('name') || '').trim();
+    boat.port_id = fd.get('port_id');
+    boat.type = fd.get('type');
+    boat.capacity = Number(fd.get('capacity')) || null;
+    boat.notes = (fd.get('notes') || '').trim();
+    save();
+    closeSheet();
+    render();
+  });
+  document.getElementById('delete-boat').addEventListener('click', () => {
+    if (!confirm(`"${boat.name}" silinsin mi? Rezervasyonlar kaybolacak.`)) return;
+    state.data.boats = state.data.boats.filter(b => b.id !== boat.id);
+    save();
+    closeSheet();
+    state.view = 'list';
+    state.selectedBoatId = null;
+    render();
+  });
+}
+
+/* ============================== YARDIMCILAR ============================== */
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+function formatLongDate(ymdStr) {
+  const d = fromYmd(ymdStr);
+  const today = ymd(new Date());
+  const tomorrow = ymd(addDays(new Date(), 1));
+  let prefix = '';
+  if (ymdStr === today) prefix = 'Bugün · ';
+  else if (ymdStr === tomorrow) prefix = 'Yarın · ';
+  return `${prefix}${DOW_FULL[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+render();
+</script>
+</body>
+</html>
